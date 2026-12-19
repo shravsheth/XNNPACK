@@ -788,8 +788,11 @@ bool move_broadcast_to_output(ynn_subgraph& subgraph, ynn_node& broadcast,
     ynn_type new_type = consumer_output.type;
     std::vector<slinky::expr> new_extents;
     if (std::holds_alternative<ynn_node::static_transpose>(consumer->op)) {
+      // `int32_t` is not `int` on every target (e.g. Hexagon), so convert the
+      // permutation to the `int` span that `permute` takes.
+      std::vector<int> perm_axes(perm.begin(), perm.end());
       new_extents =
-          permute(perm, subgraph.value(input_id).extents, slinky::expr{});
+          permute(perm_axes, subgraph.value(input_id).extents, slinky::expr{});
     } else {
       new_extents = consumer_output.extents;
       const std::vector<slinky::expr>& input_extents =
