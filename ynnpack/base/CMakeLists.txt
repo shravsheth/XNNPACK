@@ -22,6 +22,11 @@ ADD_LIBRARY(ynnpack_base STATIC
 TARGET_INCLUDE_DIRECTORIES(ynnpack_base PUBLIC .)
 TARGET_LINK_LIBRARIES(ynnpack_base PUBLIC ynnpack_log slinky_base)
 
+# ---[ Hexagon VTCM scratchpad (the Hexagon-specific calls are compiled only for Hexagon).
+ADD_LIBRARY(ynnpack_base_hexagon_vtcm_scratchpad STATIC hexagon/vtcm_scratchpad.cc)
+TARGET_INCLUDE_DIRECTORIES(ynnpack_base_hexagon_vtcm_scratchpad PUBLIC .)
+TARGET_LINK_LIBRARIES(ynnpack_base_hexagon_vtcm_scratchpad PUBLIC slinky_base)
+
 # ---[ SIMD library.
 ADD_LIBRARY(ynnpack_simd INTERFACE)
 TARGET_LINK_LIBRARIES(ynnpack_simd INTERFACE ynnpack_base)

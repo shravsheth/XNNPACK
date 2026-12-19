@@ -3,6 +3,14 @@ load("@rules_cc//cc:cc_library.bzl", "cc_library")
 licenses(["notice"])
 
 cc_library(
+    name = "vtcm_scratchpad",
+    srcs = ["vtcm_scratchpad.cc"],
+    hdrs = ["vtcm_scratchpad.h"],
+    visibility = ["//:__subpackages__"],
+    deps = ["@slinky//slinky/base"],
+)
+
+cc_library(
     name = "test_main",
     testonly = True,
     srcs = [
