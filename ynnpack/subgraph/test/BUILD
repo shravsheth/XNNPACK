@@ -439,6 +439,7 @@ cc_test(
     deps = [
         "//ynnpack",
         "//ynnpack/base",
+        "//ynnpack/base/hexagon:vtcm_scratchpad",
         "//ynnpack/subgraph",
         "@slinky//slinky/base",
     ] + ynn_benchmark_deps(),

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "slinky/base/util.h"
+#include "ynnpack/base/hexagon/vtcm_scratchpad.h"
 #include "ynnpack/base/type.h"
 #include "ynnpack/include/ynnpack.h"
 #include "ynnpack/subgraph/runtime.h"
@@ -39,6 +40,9 @@ constexpr int kNumAdds = kNumInputs - 1;
 // Each internal intermediate is an add output that is consumed by the next add.
 constexpr int kNumIntermediates = kNumAdds - 1;
 
+// Size of the VTCM region requested on Hexagon. Kaanapali (v81) has 8 MB.
+constexpr size_t kVtcmBytes = 8 * 1024 * 1024;
+
 struct allocation_stats {
   int64_t count = 0;
   int64_t bytes = 0;
@@ -53,8 +57,22 @@ void BM_ElementwiseChain(benchmark::State& state) {
   const bool scheduled = state.range(2) != 0;
   const bool scratchpad = state.range(3) != 0;
   const bool in_place = state.range(4) != 0;
+  const bool vtcm = state.range(5) != 0;
   const size_t dims[2] = {rows, cols};
   const size_t num_elements = rows * cols;
+
+  if (vtcm && !scratchpad) {
+    state.SkipWithError("VTCM cases use scratchpad allocation");
+    return;
+  }
+  std::unique_ptr<hexagon::vtcm_scratchpad> vtcm_storage;
+  if (vtcm) {
+    vtcm_storage = std::make_unique<hexagon::vtcm_scratchpad>(kVtcmBytes);
+    if (!vtcm_storage->available()) {
+      state.SkipWithError("VTCM is not available on this target");
+      return;
+    }
+  }
 
   subgraph_ptr subgraph = create_subgraph(kNumInputs + 1);
   std::vector<uint32_t> input_ids(kNumInputs, YNN_INVALID_VALUE_ID);
@@ -111,7 +129,19 @@ void BM_ElementwiseChain(benchmark::State& state) {
     return slinky::allocate_bytes(size, alignment);
   };
   runtime->eval_config.allocate = count_allocation;
-  runtime->eval_config.allocate_scratchpad = count_allocation;
+  if (vtcm) {
+    hexagon::vtcm_scratchpad* storage = vtcm_storage.get();
+    runtime->eval_config.allocate_scratchpad =
+        [&stats, storage](std::size_t size, std::size_t alignment) {
+          ++stats.count;
+          stats.bytes += size;
+          return storage->allocate(size, alignment);
+        };
+    runtime->eval_config.free_scratchpad =
+        [storage](void* ptr, std::size_t size) { storage->free(ptr, size); };
+  } else {
+    runtime->eval_config.allocate_scratchpad = count_allocation;
+  }
 
   if (ynn_reshape_runtime(runtime.get()) != ynn_status_success) {
     state.SkipWithError("Failed to reshape runtime");
@@ -145,6 +175,10 @@ void BM_ElementwiseChain(benchmark::State& state) {
     return;
   }
   stats = allocation_stats();
+  const size_t vtcm_allocs_before_timing =
+      vtcm_storage ? vtcm_storage->vtcm_allocations() : 0;
+  const size_t heap_fallbacks_before_timing =
+      vtcm_storage ? vtcm_storage->heap_fallbacks() : 0;
 
   for (auto _ : state) {
     if (ynn_invoke_runtime(runtime.get()) != ynn_status_success) {
@@ -168,19 +202,30 @@ void BM_ElementwiseChain(benchmark::State& state) {
       benchmark::Counter(stats.count, benchmark::Counter::kAvgIterations);
   state.counters["alloc_bytes_per_invoke"] =
       benchmark::Counter(stats.bytes, benchmark::Counter::kAvgIterations);
+  if (vtcm) {
+    state.counters["vtcm_allocs_per_invoke"] = benchmark::Counter(
+        static_cast<double>(vtcm_storage->vtcm_allocations() -
+                            vtcm_allocs_before_timing),
+        benchmark::Counter::kAvgIterations);
+    state.counters["heap_fallbacks_per_invoke"] =
+        benchmark::Counter(static_cast<double>(vtcm_storage->heap_fallbacks() -
+                                               heap_fallbacks_before_timing),
+                           benchmark::Counter::kAvgIterations);
+  }
   state.counters["full_intermediate_bytes"] =
       kNumIntermediates * num_elements * sizeof(float);
 }
 
 void ElementwiseChainArgs(benchmark::Benchmark* b) {
-  b->ArgNames({"rows", "cols", "scheduled", "scratchpad", "in_place"});
+  b->ArgNames({"rows", "cols", "scheduled", "scratchpad", "in_place", "vtcm"});
   const int64_t shapes[][2] = {{1, 16384}, {256, 256}, {1024, 1024}};
   for (const auto& shape : shapes) {
     for (int scheduled : {0, 1}) {
-      for (int scratchpad : {0, 1}) {
-        for (int in_place : {0, 1}) {
-          b->Args({shape[0], shape[1], scheduled, scratchpad, in_place});
-        }
+      for (int in_place : {0, 1}) {
+        // Pool-backed allocation, scratchpad heap allocation, and VTCM.
+        b->Args({shape[0], shape[1], scheduled, 0, in_place, 0});
+        b->Args({shape[0], shape[1], scheduled, 1, in_place, 0});
+        b->Args({shape[0], shape[1], scheduled, 1, in_place, 1});
       }
     }
   }
