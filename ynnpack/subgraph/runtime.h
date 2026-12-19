@@ -25,6 +25,14 @@
 
 #define YNN_FLAG_ENABLE_SLINKY_TRACE (1 << 31)
 
+// Allocate intermediate values with `slinky::memory_type::scratchpad`, which
+// uses `eval_config::allocate_scratchpad` and bypasses the memory pool.
+#define YNN_RUNTIME_FLAG_SCRATCHPAD_INTERMEDIATES (1 << 30)
+
+// Compute elementwise outputs in fresh buffers, even if their inputs could be
+// reused.
+#define YNN_RUNTIME_FLAG_NO_IN_PLACE (1 << 29)
+
 struct ynn_runtime_value : public ynn_value {
   explicit ynn_runtime_value(const ynn_value& value) : ynn_value(value) {}
   ynn_runtime_value() = default;

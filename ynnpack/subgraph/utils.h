@@ -17,7 +17,8 @@ bool allow_in_place(uint32_t input_id, uint32_t output_id,
                     const ynn_subgraph& subgraph);
 
 // Computes the slinky::call_stmt::attributes::allow_in_place mask for a node.
-int compute_allow_in_place(const ynn_node& node, const ynn_subgraph& subgraph);
+int compute_allow_in_place(const ynn_node& node, const ynn_subgraph& subgraph,
+                           uint32_t runtime_flags);
 
 // Clone a subset of the subgraph that is required to compute `output_id` from
 // `input_id`.

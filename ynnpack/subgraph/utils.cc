@@ -17,6 +17,7 @@
 
 #include "ynnpack/base/type.h"
 #include "ynnpack/include/ynnpack.h"
+#include "ynnpack/subgraph/runtime.h"
 #include "ynnpack/subgraph/subgraph.h"
 
 namespace ynn {
@@ -210,8 +211,10 @@ bool allow_in_place(uint32_t input_id, uint32_t output_id,
   return true;
 }
 
-int compute_allow_in_place(const ynn_node& node, const ynn_subgraph& subgraph) {
+int compute_allow_in_place(const ynn_node& node, const ynn_subgraph& subgraph,
+                           uint32_t runtime_flags) {
   assert(node.outputs.size() == 1);
+  if ((runtime_flags & YNN_RUNTIME_FLAG_NO_IN_PLACE) != 0) return 0;
   int result = 0;
   for (int i = 0; i < node.inputs.size(); ++i) {
     if (allow_in_place(node.inputs[i], node.outputs[0], subgraph)) {

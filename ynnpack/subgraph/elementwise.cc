@@ -219,7 +219,8 @@ ynn_status create_unary(const ynn_node& node, ynn_runtime& runtime,
   adjust_bounds(bounds, a.type, x.type);
   slinky::call_stmt::attributes attrs;
   attrs.name = to_string(std::get<ynn_node::unary_elementwise>(node.op).op);
-  attrs.allow_in_place = compute_allow_in_place(node, *runtime.subgraph);
+  attrs.allow_in_place =
+      compute_allow_in_place(node, *runtime.subgraph, runtime.flags);
 
   slinky::func func = slinky::func::make(
       make_unary_elementwise_impl(kernel, params, a.type, x.type),
@@ -245,7 +246,8 @@ ynn_status create_binary(const ynn_node& node, ynn_runtime& runtime,
 
   slinky::call_stmt::attributes attrs;
   attrs.name = to_string(std::get<ynn_node::binary_elementwise>(node.op).op);
-  attrs.allow_in_place = compute_allow_in_place(node, *runtime.subgraph);
+  attrs.allow_in_place =
+      compute_allow_in_place(node, *runtime.subgraph, runtime.flags);
 
   // Make the dims and bounds for this operation (does not depend on the
   // specific operation.)
@@ -284,7 +286,8 @@ ynn_status create_ternary(const ynn_node& node, ynn_runtime& runtime,
 
   slinky::call_stmt::attributes attrs;
   attrs.name = to_string(std::get<ynn_node::ternary_elementwise>(node.op).op);
-  attrs.allow_in_place = compute_allow_in_place(node, *runtime.subgraph);
+  attrs.allow_in_place =
+      compute_allow_in_place(node, *runtime.subgraph, runtime.flags);
 
   // Make the dims and bounds for this operation (does not depend on the
   // specific operation.)
@@ -417,7 +420,8 @@ bool define_dequantize_dot(ynn_subgraph& subgraph, ynn_node& node,
 
     slinky::call_stmt::attributes attrs;
     attrs.name = "dequantize_dot";
-    attrs.allow_in_place = compute_allow_in_place(node, *runtime.subgraph);
+    attrs.allow_in_place =
+        compute_allow_in_place(node, *runtime.subgraph, runtime.flags);
     auto func = slinky::func::make(make_dequantize_dot_impl(kernel, op.params),
                                    {{dot.buffer, make_bounds(dot)},
                                     {a_offset.buffer, make_bounds(a_offset)},

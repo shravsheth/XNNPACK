@@ -68,6 +68,10 @@ void ynn_runtime_value::make_buffer(ynn_runtime& runtime,
       buffer->dim(i) = slinky::dim::broadcast();
     }
   }
+  if ((runtime.flags & YNN_RUNTIME_FLAG_SCRATCHPAD_INTERMEDIATES) != 0 &&
+      is_internal()) {
+    buffer->store_in(slinky::memory_type::scratchpad);
+  }
 }
 
 void ynn_runtime_value::make_buffer(ynn_runtime& runtime) {
