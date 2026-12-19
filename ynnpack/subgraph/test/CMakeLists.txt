@@ -124,4 +124,7 @@ IF(YNNPACK_BUILD_BENCHMARKS)
 
   ADD_EXECUTABLE(ynnpack_subgraph_multiply_reduce_bench multiply_reduce_bench.cc)
   TARGET_LINK_LIBRARIES(ynnpack_subgraph_multiply_reduce_bench ynnpack ynnpack_base ynnpack_subgraph_test_scheduler benchmark::benchmark_main)
+
+  ADD_EXECUTABLE(ynnpack_subgraph_elementwise_chain_bench elementwise_chain_bench.cc)
+  TARGET_LINK_LIBRARIES(ynnpack_subgraph_elementwise_chain_bench ynnpack ynnpack_base ynnpack_subgraph benchmark::benchmark_main slinky_base)
 ENDIF()

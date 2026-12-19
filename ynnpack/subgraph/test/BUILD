@@ -431,6 +431,20 @@ cc_test(
 )
 
 cc_test(
+    name = "elementwise_chain_bench",
+    srcs = ["elementwise_chain_bench.cc"],
+    args = ["--benchmark_min_time=1x"],
+    linkopts = ynn_binary_linkopts(),
+    malloc = ynn_binary_malloc(),
+    deps = [
+        "//ynnpack",
+        "//ynnpack/base",
+        "//ynnpack/subgraph",
+        "@slinky//slinky/base",
+    ] + ynn_benchmark_deps(),
+)
+
+cc_test(
     name = "multiply_reduce_bench",
     srcs = ["multiply_reduce_bench.cc"],
     args = ["--benchmark_min_time=1x"],
